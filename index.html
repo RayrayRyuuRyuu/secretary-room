@@ -734,7 +734,7 @@
   var LS_SESSION = "ttokttok-sb-session-v1";
   var LS_EMAIL = "ttokttok-sb-email-v1";
   var SESS = null, UID = "", refreshP = null, schedBusy = false;
-  var sched = {status:"locked", items:[], msg:""};
+  var sched = {status:"locked", items:[], msg:"", updated:""};
 
   function readSession(){
     try{
@@ -864,6 +864,9 @@
                 }).join("")
               + '</div>';
           }).join("") + '</div>';
+      if(sched.updated && sched.updated < todayKey){
+        body += '<p class="snote" style="margin:8px 2px 0">일정은 ' + mdShort(sched.updated) + ' 기준이에요 · 새 일정은 아직 반영되지 않았을 수 있어요</p>';
+      }
     }
 
     card.innerHTML = head + body;
@@ -908,7 +911,7 @@
       .then(function(rows){
         var row = Array.isArray(rows) ? rows[0] : null;
         var content = (row && row.content && typeof row.content === "object") ? row.content : {};
-        sched = {status:"ready", items:normItems(content), msg:""};
+        sched = {status:"ready", items:normItems(content), msg:"", updated:String(content.upcoming_updated || "")};
       })
       .catch(function(e){
         if(e && /만료/.test(e.message || "")) return;
