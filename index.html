@@ -164,6 +164,17 @@
   .stext em{display:block;font-style:normal;font-size:10.5px;font-weight:600;color:#7C99AB;margin-top:1px;line-height:1.35}
   .snote{margin:0 0 2px;font-size:11.5px;font-weight:600;color:#7C99AB}
 
+  /* ── 바로가기 (날씨 바로 아래 한 줄) ── */
+  .shortcuts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:2px 0 11px}
+  .shortcuts:empty{display:none}
+  .sbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 3px 6px;border-radius:13px;background:rgba(255,255,255,.82);border:1px solid #DCEBF7;font-size:10px;font-weight:700;color:#3D6580;letter-spacing:-.03em;text-decoration:none;line-height:1.2;text-align:center}
+  .sbtn:active{background:#EDF7FF}
+  .sbtn .ic{font-size:15px;line-height:1}
+  .sbtn .sl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sbtn.pin{background:var(--sky);border-color:var(--sky);color:#fff;box-shadow:0 8px 18px -12px rgba(47,122,184,.9)}
+  .sbtn.pin:active{background:var(--sky-d)}
+  .sbtn.ghost{background:transparent;border-style:dashed;color:#7C99AB;font-weight:600;flex-direction:row;gap:5px;padding:8px 6px}
+
   /* ── 시간대별 ── */
   .seg{display:flex;gap:3px;background:#F0F7FD;border:1px solid #E2EFF9;border-radius:11px;padding:2.5px}
   .seg button{height:26px;padding:0 11px;border-radius:8px;font-size:11.5px;font-weight:700;color:#6C8CA1;transition:background .16s,color .16s}
@@ -257,6 +268,8 @@
         <div><div class="htemp">—</div><div class="hcond">불러오는 중…</div></div>
       </div>
     </section>
+
+    <nav class="shortcuts" id="appsCard" aria-label="바로가기"></nav>
 
     <section class="card lunch" id="lunchCard" aria-label="오늘의 급식"></section>
 
@@ -803,6 +816,8 @@
           clearSession();
           sched = {status:"locked", items:[], msg:""};
           renderSched();
+          appsReset();
+          renderApps();
           toast("로그인이 만료됐어요. 다시 로그인해 주세요");
         }
         throw e;
@@ -817,6 +832,44 @@
       if(!res.ok) throw new Error("일정을 불러오지 못했어요 (" + res.status + ")");
       return res.json();
     });
+  }
+
+  /* ── 바로가기 ── */
+  var apps = {status:"locked", items:[]};
+  var AIC = {school:"🏫", sprout:"🌱", apps:"🧩", check:"✅", book:"📘", list:"📋", scale:"⚖️"};
+  function appsReady(content){
+    var list = (content && Array.isArray(content.apps)) ? content.apps : [];
+    apps.items = list.filter(function(a){ return a && a.name && a.url; });
+    apps.status = "ready";
+  }
+  function appsReset(){
+    apps = {status:"locked", items:[]};
+  }
+  function renderApps(){
+    var bar = $("#appsCard");
+    if(!bar) return;
+    if(!SESS){
+      bar.innerHTML = '<button class="sbtn" type="button" id="appsLogin"><span class="ic" aria-hidden="true">🔒</span>로그인하면 바로가기</button>';
+      var lb = $("#appsLogin");
+      if(lb) lb.addEventListener("click", openLogin);
+      return;
+    }
+    if(!apps.items.length){
+      bar.innerHTML = apps.status === "loading" ? '<span class="sbtn ghost">바로가기 불러오는 중…</span>' : "";
+      return;
+    }
+    bar.innerHTML = apps.items.map(function(a, i){
+      var href = String(a.url || "");
+      var linked = /^https?:\/\//i.test(href);
+      var tag = linked ? "a" : "span";
+      var label = a.short || a.name;
+      return "<" + tag + ' class="sbtn' + (i === 0 ? " pin" : "") + '"'
+        + (linked ? ' href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"' : "")
+        + ' title="' + esc(a.name || "") + '"'
+        + ' aria-label="' + esc(a.name || "") + '">'
+        + '<span class="ic" aria-hidden="true">' + (AIC[a.icon] || "🔗") + '</span>'
+        + '<span class="sl">' + esc(label) + '</span></' + tag + ">";
+    }).join("");
   }
 
   function schedRenderLocked(){
@@ -912,6 +965,7 @@
         var row = Array.isArray(rows) ? rows[0] : null;
         var content = (row && row.content && typeof row.content === "object") ? row.content : {};
         sched = {status:"ready", items:normItems(content), msg:"", updated:String(content.upcoming_updated || "")};
+        appsReady(content);
       })
       .catch(function(e){
         if(e && /만료/.test(e.message || "")) return;
@@ -920,6 +974,7 @@
       .then(function(){
         schedBusy = false;
         renderSched();
+        renderApps();
       });
   }
 
@@ -947,7 +1002,9 @@
       if(!j || !j.access_token) throw new Error("로그인하지 못했어요");
       storeSession(j);
       sched = {status:"loading", items:[], msg:""};
+      appsReset(); apps.status = "loading";
       renderSched();
+      renderApps();
       closeLogin();
       loginMsg("");
       toast("로그인했어요");
@@ -959,7 +1016,9 @@
     var t = SESS && SESS.access_token;
     clearSession();
     sched = {status:"locked", items:[], msg:""};
+    appsReset();
     renderSched();
+    renderApps();
     if(t){ fetch(SB_URL + "/auth/v1/logout", {method:"POST", headers:{apikey:SB_KEY, Authorization:"Bearer " + t}}).catch(function(){}); }
   }
 
@@ -971,6 +1030,7 @@
     renderWeek();
     renderLunch();
     renderSched();
+    renderApps();
     var at = state.at;
     $("#foot").innerHTML = '마지막 업데이트 ' + (at ? pad(at.getHours()) + ":" + pad(at.getMinutes()) : "—")
       + ' · 예보 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>'
@@ -1091,11 +1151,14 @@
   renderHead();
   renderLunch();
   renderSched();
+  renderApps();
   bind();
   load(false);
   if(SESS){
     sched.status = "loading";
+    apps.status = "loading";
     renderSched();
+    renderApps();
     loadSched(true);
   }
 })();
