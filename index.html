@@ -174,6 +174,7 @@
   .sbtn.pin{background:var(--sky);border-color:var(--sky);color:#fff;box-shadow:0 8px 18px -12px rgba(47,122,184,.9)}
   .sbtn.pin:active{background:var(--sky-d)}
   .sbtn.ghost{background:transparent;border-style:dashed;color:#7C99AB;font-weight:600;flex-direction:row;gap:5px;padding:8px 6px}
+  .sbtn.lock{flex-direction:row;gap:5px;justify-self:start;padding:0 12px;height:30px;border-style:dashed;background:transparent;color:#7C99AB;font-weight:700}
 
   /* ── 시간대별 ── */
   .seg{display:flex;gap:3px;background:#F0F7FD;border:1px solid #E2EFF9;border-radius:11px;padding:2.5px}
@@ -849,7 +850,7 @@
     var bar = $("#appsCard");
     if(!bar) return;
     if(!SESS){
-      bar.innerHTML = '<button class="sbtn" type="button" id="appsLogin"><span class="ic" aria-hidden="true">🔒</span>로그인하면 바로가기</button>';
+      bar.innerHTML = '<button class="sbtn lock" type="button" id="appsLogin"><span class="ic" aria-hidden="true">🔒</span><span class="sl">로그인하면 바로가기</span></button>';
       var lb = $("#appsLogin");
       if(lb) lb.addEventListener("click", openLogin);
       return;
